@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ML Quiz Trainer</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#667;--bd:#dde1ec;--ac:#4f46e5;--ok:#16a34a;--okb:#dcfce7;--no:#dc2626;--nob:#fee2e2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#181c30;--tx:#e8eaf5;--mu:#9aa0bd;--bd:#2c3150;--ac:#818cf8;--okb:#12351f;--nob:#3b1717;--ok:#4ade80;--no:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#181c30;--tx:#e8eaf5;--mu:#9aa0bd;--bd:#2c3150;--ac:#818cf8;--okb:#12351f;--nob:#3b1717;--ok:#4ade80;--no:#f87171;color-scheme:dark}
+html{scroll-padding-top:60px}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--bd);display:flex;gap:6px;align-items:center;padding:8px 12px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:10}
+header b{margin-right:auto}main{max-width:760px;margin:0 auto;padding:14px}
+button,select,input[type=text]{font:inherit;color:var(--tx)}
+.tab,.btn,.chip{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+.tab.on,.chip.on,.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+h2{margin:.2em 0 .5em}h3{margin:0 0 .4em;color:var(--ac)}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:2px solid var(--bd);background:var(--card);border-radius:12px;cursor:pointer;white-space:pre-wrap}
+.opt:hover:not([disabled]){border-color:var(--ac)}.opt.ok{border-color:var(--ok);background:var(--okb)}.opt.no{border-color:var(--no);background:var(--nob)}
+.q{font-size:1.1rem;font-weight:600;white-space:pre-wrap}
+code{background:var(--bg);padding:1px 5px;border-radius:5px;font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+.bar{height:6px;background:var(--bd);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.dots{display:flex;flex-wrap:wrap;gap:5px}.dot{width:30px;height:30px;border-radius:8px;border:1px solid var(--bd);background:var(--card);cursor:pointer;font-size:.8rem}
+.dot.ok{background:var(--ok);color:#fff}.dot.no{background:var(--no);color:#fff}.dot.cur{outline:2px solid var(--ac);outline-offset:1px}
+input[type=text]{width:100%;padding:12px;border:2px solid var(--bd);border-radius:12px;background:var(--card)}
+.mu{color:var(--mu);font-size:.9rem}.fb{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600}.fb.ok{background:var(--okb);color:var(--ok)}.fb.no{background:var(--nob);color:var(--no)}
+.tag{font-size:.75rem;border:1px solid var(--bd);border-radius:6px;padding:1px 6px;color:var(--mu)}
+li{margin:3px 0}ul{padding-left:20px;margin:.3em 0}table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--bd);padding:5px 8px;text-align:left}.sc{overflow-x:auto}
+</style></head><body>
+<header><b>🧠 ML Quiz Trainer</b><button class="tab" id="tS" onclick="tab('s')">📖 Конспект</button><button class="tab" id="tT" onclick="tab('t')">🎯 Тренажёр</button><button class="tab" onclick="theme()" title="Тема">🌓</button></header>
+<main id="app"></main>
+<script>
+const TN={ml:"ML-теория",np:"NumPy и векторы",pd:"Pandas и чистка данных",vz:"Графики и Markdown"};
+const SN={Q:"Quiz 1",M:"Midterm",F:"Прошлый тест",N:"Новые"};
+const M=(t,q,o,s)=>({t,k:"m",q,o,s}),B=(t,q,a,s)=>({t,k:"b",q,o:["True","False"],a:a?0:1,s}),F=(t,q,a,s)=>({t,k:"f",q,a:[].concat(a),s});
+/* в M первый вариант в списке всегда правильный; порядок перемешивается при показе */
+const Q=[
+// ---- Quiz 1
+M("pd","In Pandas, what is the key difference between Series.size and Series.count()?",["size counts all elements, count() counts non-null elements","size excludes NaN, count() includes NaN","Both always return the same","count() returns a DataFrame, size returns a Series"],"Q"),
+F("pd","Count rows for Canned Soda ordered with quantity > 1.\ncond = (chipo['item_name'] == 'Canned Soda') ___ (chipo['quantity'] > 1)","&","Q"),
+F("pd","Drop a column called 'deck' from df and store result in df_clean.\ndf_clean = df.drop(columns=['____'])","deck","Q"),
+M("ml","You want a train/test split to keep the same class proportions for a classification target y. Which argument is required?",["stratify=y","shuffle=False","test_size=0.25","random_state=42"],"Q"),
+M("ml","KNN is considered instance-based mainly because it:",["Stores training instances and compares new points to them","Learns a closed-form equation during training","Uses gradient descent to learn weights","Requires labels only at prediction time"],"Q"),
+M("ml","Which statement about batch vs online learning is correct?",["Batch learning trains on a fixed dataset; online learning updates incrementally","Batch learning updates the model continuously with each new sample","Online learning requires retraining from scratch when new data arrives","Online learning cannot be used for streaming data"],"Q"),
+F("pd","Compute number of unique products in Chipotle using item_name.\nn_products = chipo['item_name'].__()","nunique","Q"),
+M("vz","Which plot is best to visually detect outliers in a numeric feature quickly?",["Boxplot","Pie chart","Heatmap","Countplot"],"Q"),
+B("ml","Accuracy is a valid performance measure for the spam-filter example described as a classification task.",1,"Q"),
+F("pd","Sort Chipotle by item_name ascending, then item_price descending.\nsorted_df = chipo.sort_values(by=['item_name','item_price'], ascending=[True, ___])","False","Q"),
+M("pd","You want the quantity of the most expensive item (single row with max price). Best code:",["chipo.sort_values('item_price', ascending=False)['quantity'].iloc[0]","chipo['quantity'][max(chipo['item_price'])]","chipo['quantity'].max()","chipo['quantity'].idxmax()"],"Q"),
+F("pd","Compute total quantity sold per product.\nqty_by_item = chipo.groupby('item_name')['quantity'].__()","sum","Q"),
+F("pd","Convert selected columns to categorical dtype:\nfor col in categorical_cols:\n    df_clean[col] = df_clean[col].astype('___')","category","Q"),
+M("vz","Which visualization best shows the relationship between a numeric and categorical variable with a third categorical variable as hue (age vs class by survived)?",["Boxplot with hue","Scatterplot with hue","Line plot","Heatmap"],"Q"),
+M("ml","In ML definition (Mitchell), “performance measure P” for a classification task can be:",["Accuracy","Sum of feature values","Dataset size","Random seed"],"Q"),
+B("ml","KNN is “model-based” because it estimates parameters during training.",0,"Q"),
+F("ml","Predict and compute accuracy for a trained classifier knn.\ny_pred = knn.___(X_test)\nacc = accuracy_score(y_test, y_pred)","predict","Q"),
+M("ml","Which is the best reason to use random_state=42 in splitting?",["It ensures reproducibility of the split","It makes the model more accurate","It guarantees the best hyperparameters","It increases dataset size"],"Q"),
+M("ml","Which is the correct order for a typical ML workflow emphasized in your materials?",["Load/explore → clean/prepare → split → train → evaluate","Train model → clean data → visualize → evaluate","Evaluate → split → clean → train","Visualize only → train directly"],"Q"),
+M("pd","Which method returns the label (name) of the maximum value in a Series (e.g., item with highest mean price)?",[".idxmax()",".argmax()",".whichmax()",".maxindex()"],"Q"),
+// ---- Midterm
+M("np","Which statement about a 1D NumPy array such as np.array([1,2,3]) is most accurate?",["It has shape (3,) and may cause ambiguity in operations","It always behaves exactly like a formal row vector in all contexts","It has shape (1,3,1)","It is always a column vector"],"M"),
+M("pd","Which code displays summary information about DataFrame columns and data types?",["df.info()","df.describe()","df.sort()","df.unique()"],"M"),
+M("ml","train_test_split(iris.data, iris.target, test_size=0.25, random_state=42, stratify=____)",["iris.target","iris.feature_names","y_test","y_train"],"M"),
+B("np","A simple NumPy array like np.array([1,2,3]) has a definite row orientation in formal linear algebra.",0,"M"),
+B("ml","The test set should be used to train the final model parameters before evaluation.",0,"M"),
+F("ml","from sklearn.datasets import load_iris\niris = ____()","load_iris","M"),
+B("ml","Underfitting happens when the model is too complex relative to the data.",0,"M"),
+B("np","Broadcasting in NumPy is a practical programming mechanism, even though some of those operations are not formally defined in strict linear algebra.",1,"M"),
+F("pd","Sort the Chipotle data by quantity in descending order:\nchipo.sort_____(by='quantity', ascending=False)","values","M"),
+M("ml","Which statement best explains why rule-based systems can be less practical than ML in changing environments?",["They require manually updating many rules","They cannot store data","They are always more accurate than ML","They never use features"],"M"),
+M("pd","Which expression correctly computes the average revenue per order?",["total_revenue / total_orders","total_orders / total_revenue","chipo.mean('order_id')","chipo['quantity'].sum() / 10"],"M"),
+M("ml","Which of the following is true about the target array in the Iris dataset?",["It is one-dimensional","It has shape (4, 150)","It stores feature names","It contains only strings"],"M"),
+M("ml","In machine learning terminology, the properties of each sample are called:",["Features","Labels","Targets","Splits"],"M"),
+M("ml","Machine learning is best defined as:",["Programming computers so they can learn from data","Writing explicit rules for every possible case","Converting images into text manually","Storing data in databases for later retrieval"],"M"),
+M("np","Broadcasting in NumPy is mainly useful because it:",["Helps avoid explicit Python loops","Makes code slower but more theoretical","Eliminates the need for arrays","Converts vectors into scalars"],"M"),
+B("ml","If training data and test data come from different distributions, good validation performance is still guaranteed.",0,"M"),
+M("ml","Which of the following is most associated with unsupervised learning?",["The goal is often to discover hidden structure in data","Labels are available for each sample","The algorithm learns from input-output pairs","Accuracy is always the only evaluation metric"],"M"),
+M("np","The dot product of two compatible vectors returns:",["A scalar","A matrix","A tensor only","A Boolean value"],"M"),
+M("ml","In the Iris dataset, what does the shape (150, 4) represent?",["150 samples and 4 features","150 features and 4 classes","150 classes and 4 samples","150 rows of targets and 4 labels"],"M"),
+M("pd","df_clean = df.drop(columns=['deck'])\nThe most likely reason for dropping deck is that it has:",["Too many missing values","Too many duplicates","Wrong column type only","Only negative values"],"M"),
+M("np","Changing basis affects:",["Only how the point is represented","The physical point itself","The number of samples","The target labels"],"M"),
+M("np","Which statement about basis vectors is correct?",["A basis must span the space and be linearly independent","Any dependent set is a valid basis","A basis must always be orthogonal","A basis can describe vectors outside its span"],"M"),
+M("pd","Which code removes duplicate rows?",["df.drop_duplicates()","df.remove_duplicates()","df.duplicates()","df.clear_duplicates()"],"M"),
+M("np","What is the result shape of adding a column vector (m,1) to a row vector (1,n) using broadcasting?",["(m,n)","(1,1)","(n,m,1)","(m+n)"],"M"),
+M("ml","A model that performs poorly even on the training data is most likely suffering from:",["Underfitting","Overfitting","Data leakage","Broadcasting"],"M"),
+B("ml","The test set is used to simulate performance on unseen data.",1,"M"),
+M("np","Why is linear independence important for a basis?",["It guarantees unique coordinate representation","It guarantees maximum memory usage","It makes all vectors orthogonal","It removes the need for features"],"M"),
+M("np","Which practice is recommended to make vector behavior more predictable in NumPy?",["Explicitly reshape vectors","Use only Python lists","Avoid all reshaping","Convert arrays to list"],"M"),
+M("ml","Which of the following is the best example of a classification task?",["Predicting whether an email is spam or not","Predicting house price","Estimating tomorrow’s temperature","Compressing an image into fewer dimensions"],"M"),
+M("ml","Which action is a suggested way to reduce underfitting?",["Select a more powerful model","Use a simpler model","Reduce the number of features in all cases","Remove all regularization permanently"],"M"),
+// ---- прошлый тест (заполненные ответы)
+M("np","What is the resulting shape of vector addition with NumPy broadcasting given col = np.array([[1],[2],[3]]) plus row = np.array([[10, 20, 30, 40]])?",["(3, 4)","(4, 3)","ValueError","(1, 12)","(12, 1)"],"F"),
+M("np","What will occur when executing np.array([[1, 2, 3]]) + np.array([[1, 2]]) in NumPy?",["ValueError","array([[2, 4, 3]])","TypeError","array([[2, 4]])"],"F"),
+M("np","Which code snippet correctly converts a 1D NumPy array a = np.array([1, 2, 3]) into a column vector of shape (3, 1)?",["a[:, np.newaxis]","a[newaxis, :]","a[np.newaxis, :]","a[:, newaxis]"],"F"),
+M("np","When computing pairwise Euclidean distances between set A of shape (4, 2) and set B of shape (3, 2) using broadcasting, what array transformation should be applied to A and B?",["A[:, np.newaxis, :] and B[np.newaxis, :, :]","A[:, np.newaxis, :] and B[;, np.newaxis, :]","A[np.newaxis, :, :] and B[np.newaxis, :, :]","A[:, np.newaxis, :] and B[:, :, np.newaxis]"],"F"),
+M("ml","Given the Iris classification task using KNeighborsClassifier(n_neighbors=3), why is stratify=target used in train_test_split()?",["To ensure train and test sets maintain the same proportion of class labels as the original dataset","To normalize all feature columns to zero mean and unit variance","To randomly shuffle feature order before fitting the model","To ensure train and test sets maintain the unequal proportion of class labels"],"F"),
+M("np","When plotting a 3D vector using Matplotlib, which parameter must be passed to plt.axes() or fig.add_subplot()?",["projection='3d'","type='3d_vector'","mode='3D'","np.type='3d_vector'"],"F"),
+M("np","Given 1D array v = np.array([10, 20, 30]), what does v.reshape(-1, 1) produce?",["A 2D column vector with shape (3, 1)","A 2D row vector with shape (3, 1)","A 2D column vector with shape (1, 3)","A 1D array with shape (10, 20, 30)"],"F"),
+M("np","Given v1 = np.array([4, -2]) and v2 = np.array([3, 5]), which command draws v2 head-to-tail, starting at the tip of v1?",["plt.plot([v1[0], v1[0] + v2[0]], [v1[1], v1[1] + v2[1]], 'r')","plt.plot([0, v2[0]]+v1[0], [0, v2[1]]+v1[1], 'r')","plt.plot([0, v1[0] + v2[0]], [0, v1[1] + v2[1]], 'r')","plt.plot([v1[0], v2[0]], [v1[1], v2[1]], 'r')"],"F"),
+M("np","Which of the following creates a row vector with shape (1, 3)?",["np.array([[1, 2, 3]])","np.array([1, 2, 3])","np.array([[1], [2], [3]])","np.array([[[1, 2, 3]]])"],"F"),
+F("np","Complete the last step of the Distance Matrix example (answer with 1 word):\ndist_matrix = np.___(np.sum(sq_dif, axis=2))","sqrt","F"),
+F("pd","Upper bound for outliers: Q1 = 8.5, Q3 = 17.5, IQR = Q3 - Q1\nupper_bound = ___ + (1.5 * IQR)","Q3","F"),
+F("ml","Fill in the missing method to train the classifier:\nknn.___(X_train, y_train)","fit","F"),
+F("ml","Fill in the parameter name to preserve the Iris class proportions:\ntrain_test_split(iris.data, iris.target, ___=iris.target, test_size=0.25, random_state=42)","stratify","F"),
+F("pd","Sort numeric item prices from highest to lowest:\nchipo.sort_values(by='item_price', ascending=___)","False","F"),
+F("pd","Convert sex to the categorical data type:\ndf_clean['sex'] = df_clean['sex'].___('category')","astype","F"),
+F("pd","Replace missing ages with the middle value of the observed ages:\ndf_clean['age'].fillna(df_clean['age'].___())","median","F"),
+F("vz","Create the pairwise (scatter matrix) comparison of Iris features:\ng = sns.___(df_iris, vars=[...], hue='species', diag_kind='hist')","pairplot","F"),
+F("vz","Display the annotated correlation matrix:\nsns.___(df_clean.corr(numeric_only=True), annot=True, cmap='coolwarm', vmin=-1, vmax=1)","heatmap","F"),
+F("vz","Split the passenger counts by survival:\nsns.countplot(x='class', ___='survived', data=df_clean)","hue","F"),
+F("vz","Plot age against fare with points colored by survival:\nsns.___(x='age', y='fare', hue='survived', data=df_clean)","scatterplot","F"),
+M("ml","A model is trained on 200 labeled X-rays and 20,000 unlabeled X-rays. This is:",["Semi-supervised learning","Supervised learning","Self-supervised learning","Unsupervised learning"],"F"),
+M("ml","A weather dataset contains sensor errors (temperatures recorded as 500°C). Which unsupervised task can automatically remove such points before training a regression model?",["Anomaly detection","Association rule learning","Hierarchical clustering","Visualization (t-SNE)"],"F"),
+F("pd","Cap fares at upper_bound, leaving lower fares unchanged:\ndf_clean['fare'] = df_clean['fare'].___(upper=upper_bound)","clip","F"),
+M("ml","An unsupervised algorithm on supermarket data discovers that customers who buy bread also tend to buy butter. Which task is this?",["Association rule learning","Hierarchical clustering","Dimensionality reduction","Anomaly detection"],"F"),
+M("ml","A chess program improves by playing thousands of games against itself, and we track the percentage of games it wins. In Mitchell’s definition, what is the experience E?",["The games it has played","Playing chess","The percentage of games won","The chess board"],"F"),
+M("np","Two non-zero vectors a and b in R^n yield a negative dot product (aᵀb < 0). What does this geometrically imply about the angle θ between them?",["The angle θ is obtuse","The angle θ is acute","The vectors are strictly orthogonal","The vectors are collinear and point in identical directions","The vectors are collinear and point in opposite directions"],"F"),
+M("ml","A model gets 62% accuracy on the training set and 60% on the test set. Its regularization is already set to zero. What is the best next step?",["Select a more powerful model with more parameters","Collect more training data and expand batches","Remove outliers from the training data","Switch to a simpler and lightweight model"],"F"),
+M("ml","The k-Nearest Neighbors algorithm is a classic example of:",["Instance-based learning","Model-based learning","Self-supervised learning","Unsupervised learning"],"F"),
+M("vz","To make text bold in Markdown, you need to enclose it in double asterisks: _______",["**text**","*text*","~text~","'text'"],"F"),
+// ---- новые (по конспекту)
+M("ml","In Mitchell’s definition, a spam filter’s accuracy corresponds to:",["Performance measure (P)","Task (T)","Experience (E)","Hyperparameter (H)"],"N"),
+B("ml","In Reinforcement Learning the agent is given explicit input-output pairs for every state.",0,"N"),
+M("ml","Baidu’s DeepSpeech trained on batches of ~256 audio samples at a time. This is:",["Mini-batch learning","Pure batch (offline) learning","Pure online (1-sample) learning","Lazy learning"],"N"),
+M("ml","Which of the following is a hyperparameter?",["The number of neighbors k in kNN","The slope θ1 in Linear Regression","The intercept θ0","The predicted label y_pred"],"N"),
+M("ml","99.5% accuracy on the training set but 64% on the test set indicates:",["Overfitting — use regularization or more data","Underfitting — choose a more complex model","Data mismatch — increase learning rate","High bias — remove regularization"],"N"),
+M("ml","Why is a separate validation set used?",["To tune hyperparameters without leaking the test set","To train the parameters θ","To replace the training set","To clean missing values"],"N"),
+M("ml","For one Iris flower with 4 features, knn.predict(X_new) requires X_new.shape to be:",["(1, 4)","(4,)","(4, 1)","(150, 4)"],"N"),
+M("ml","By default, train_test_split puts what share of data into the test set?",["25%","10%","20%","50%"],"N"),
+M("ml","Training a weather model on summer data and testing on winter data causes:",["Data mismatch","Underfitting","High variance","Feature extraction"],"N"),
+B("ml","kNN is an eager (model-based) algorithm that discards the training data after training.",0,"N"),
+M("ml","A cost function is:",["Minimized: it measures the distance between predictions and training examples","Maximized so the line moves away from points","Used to count features","Used to split data into train and test"],"N"),
+M("ml","Which algorithm projects high-dimensional data into 2D for visualization?",["t-SNE","Linear Regression","k-Nearest Neighbors","Apriori"],"N"),
+B("ml","Classification predicts a discrete label; regression predicts a continuous value.",1,"N"),
+M("np","Matrix X has shape (350, 8), w has one weight per feature. Which pair allows X @ w, and what is the result shape?",["w: (8,) → result (350,)","w: (350,) → result (8,)","w: (1, 350) → result (350,)","w: (8,) → result (8,)"],"N"),
+M("np","What is the rank of a matrix with columns x1 = [2,4,6] and x2 = [3,6,9]?",["1","0","2","3"],"N"),
+M("np","Which set is a valid basis for R²?",["(2, 1) and (1, 3)","(2, 6) and (1, 3)","(0, 0) and (1, 0)","(-1, 4) and (2, -8)"],"N"),
+F("np","To compute the outer-product matrix of 1D arrays a and b: np.____(a, b)","outer","N"),
+M("np","What is the shape of np.outer(a, b) if a has length 4 and b has length 6?",["(4, 6)","(6, 4)","(24,)","ValueError"],"N"),
+B("np","For a Python list v = [1, 2, 3], v * 2 returns [2, 4, 6].",0,"N"),
+M("np","What is the unit vector of v = np.array([0, -5])?",["array([0, -1])","array([0, 1])","array([0, -5])","array([1, -1])"],"N"),
+M("np","Ar = np.array([10, 20, 30]). What is Ar.T.shape?",["(3,)","(3, 1)","(1, 3)","(3, 3)"],"N"),
+M("np","In the distance matrix example sq_dif has shape (3, 2, 2). Which command gives the (3, 2) matrix?",["np.sum(sq_dif, axis=2)","np.sum(sq_dif, axis=0)","np.sum(sq_dif, axis=1)","np.sum(sq_dif)"],"N"),
+M("np","np.dot(np.array([2, -1, 3]), np.array([4, 5, -1])) equals:",["0","16","-3","array([8, -5, -3])"],"N"),
+B("np","The dot product is associative for any three vectors.",0,"N"),
+F("np","Convert 1D array x into a column of shape (len(x), 1): x.reshape(___, 1)","-1","N"),
+F("pd","Load a tab-separated file: pd.read_csv('chipotle.tsv', sep=___)","'\\t'","N"),
+B("pd","df.duplicated().sum() counts columns with duplicate names.",0,"N"),
+M("pd","Which fills missing values in a categorical column like embarked?",["df['embarked'].mode()[0]","df['embarked'].mean()","df['embarked'].median()","df['embarked'].quantile(0.5)"],"N"),
+M("pd","Why is the median preferred to the mean when imputing age?",["It is robust to outliers","It is always larger","It works only for categories","It needs no data"],"N"),
+M("pd","Values above which threshold are potential upper outliers (IQR method)?",["Q3 + 1.5 * IQR","Q3 + IQR","Q3 + 3.0 * IQR","Q1 - 1.5 * IQR"],"N"),
+F("pd","Rows where item_name contains 'Chicken':\nchipo[chipo['item_name'].str.____('Chicken')]","contains","N"),
+F("pd","Count missing values in each column: df.isnull().____()","sum","N"),
+M("pd","What does df.describe(include=['object','category']) show in the row top?",["The most frequent value (mode)","The first row","The alphabetically last string","The number of missing values"],"N"),
+M("vz","In sns.heatmap(..., cmap='coolwarm', center=0), which parameter prints the numbers in cells?",["annot=True","values=True","labels=True","text=True"],"N"),
+F("vz","In Jupyter Markdown, a blockquote starts with the symbol ____","> ","N"),
+M("vz","Which Markdown syntax embeds an image?",["![Alt text](image.png)","[Alt text](image.png)","> [Alt text](image.png)","**image.png**"],"N"),
+M("vz","Which Markdown syntax creates a level-2 heading?",["## Heading","# Heading","**Heading**","-- Heading"],"N"),
+M("vz","Which Markdown syntax crosses out text?",["~~text~~","--text--","**text**","__text__"],"N"),
+M("vz","What does $$E = mc^2$$ produce in a Markdown cell?",["A centered block equation","An inline equation","Inline code","A heading"],"N"),
+];
+const CON={
+ml:`<h3>Определения</h3><ul><li><b>Mitchell:</b> программа учится на опыте <b>E</b> для задачи <b>T</b> с метрикой <b>P</b>. Спам: T = помечать письма, E = обучающие данные, P = accuracy. Шахматы: E = сыгранные партии.</li><li><b>Supervised</b> (есть labels): classification (дискретный класс) и regression (число).</li><li><b>Unsupervised</b>: clustering, <b>anomaly detection</b> (выбросы, fraud, 500°C), <b>association rules</b> (хлеб → масло), dimensionality reduction / feature extraction, visualization (t-SNE, UMAP), hierarchical clustering.</li><li><b>Semi-supervised</b>: мало labeled + много unlabeled. <b>Self-supervised</b>: модель сама делает метки (угадать скрытое слово). <b>RL</b>: agent, reward/penalty, policy.</li><li><b>Batch</b> (всё сразу, offline) · <b>Online</b> (incremental, на лету) · <b>Mini-batch</b> (32–256, DeepSpeech).</li><li><b>Instance-based</b> (lazy, kNN: хранит данные и сравнивает) vs <b>Model-based</b> (Linear Regression: хранит параметры).</li></ul><h3>Проблемы</h3><ul><li>Данные: мало, нерепрезентативные, шум/выбросы, лишние признаки (garbage in → garbage out; feature selection / extraction).</li><li><b>Overfitting</b> (high variance): train высокий, test низкий → упростить модель, больше данных, regularization.</li><li><b>Underfitting</b> (high bias): плохо даже на train (62% / 60%) → мощнее модель, лучше признаки, ослабить regularization.</li><li>Hyperparameters (k) подбирают на <b>validation</b>; test — один раз в конце. <b>Data mismatch</b>: разные распределения train и test.</li></ul><h3>Iris и sklearn</h3><ul><li><code>load_iris()</code>; data <code>(150, 4)</code> = 150 samples × 4 features; target <code>(150,)</code> — 1D.</li><li><code>train_test_split</code>: test по умолчанию 25% (112 / 38); <code>random_state</code> = воспроизводимость; <code>stratify=y</code> = те же доли классов.</li><li><code>fit(X_train, y_train)</code>, <code>predict(X_new)</code> (X_new формы (1, 4)), <code>score(X_test, y_test)</code>.</li><li>Cost function — минимизируем; utility / fitness — максимизируем.</li></ul>`,
+np:`<h3>Shape и ориентация</h3><ul><li>1D <code>(3,)</code> — нет ориентации; <code>.T</code> ничего не меняет. Row: <code>np.array([[1,2,3]])</code> → (1, 3). Column: <code>[[1],[2],[3]]</code> → (3, 1).</li><li>Список <code>[1,2]*2</code> повторяет; <code>np.array*2</code> умножает. Вектор + скаляр в NumPy можно, в строгой алгебре нет.</li><li>Новая ось: <code>a[:, np.newaxis]</code> → (N, 1); <code>a.reshape(-1, 1)</code>; <code>np.expand_dims(a, axis=0)</code> → (1, N), <code>axis=1</code> → (N, 1).</li></ul><h3>Broadcasting</h3><ul><li>Оси совместимы, если равны или одна равна 1. (3,1)+(1,4) → (3,4). (1,3)+(1,2) и (4,1)+(6,1) → <b>ValueError</b>.</li><li>Матрица расстояний: <code>A[:, None, :] - B[None, :, :]</code> → квадраты → <code>np.sum(..., axis=2)</code> → <code>np.sqrt</code>.</li></ul><h3>Векторы</h3><ul><li>Длина <code>np.linalg.norm(a)</code>; unit vector = a / ||a||.</li><li><b>dot</b> → скаляр; <b>multiply</b> (a*b) → вектор; <b>outer</b> → матрица (len a, len b).</li><li>a·b = 0 → ортогональны; a·b &lt; 0 → угол тупой. Угол: <code>np.arccos(dot/(norm·norm))</code>, <code>np.degrees</code>. Dot product не ассоциативен.</li><li><b>Basis</b>: линейно независимы + span; нулевой вектор → не базис; смена базиса меняет только координаты. Rank = число независимых столбцов.</li><li><code>X @ w</code>: (N, F) @ (F,) → (N,).</li><li>Matplotlib: head-to-tail <code>plt.plot([v1[0], v1[0]+v2[0]], [v1[1], v1[1]+v2[1]])</code>; 3D: <code>projection='3d'</code>; <code>plt.axis('square')</code>.</li></ul>`,
+pd:`<h3>Pandas</h3><ul><li><code>pd.read_csv(f, sep='\\t')</code>; <code>df.info()</code>; <code>describe(include=['object','category'])</code> → count, unique, <b>top</b> (мода), freq.</li><li><code>isnull().sum()</code> — пропуски; <code>duplicated().sum()</code> — дубликаты строк; <code>drop_duplicates()</code>.</li><li><code>s.size</code> — все элементы, <code>s.count()</code> — не-NaN; <code>nunique()</code>.</li><li><code>groupby('item_name')['quantity'].sum()</code>; <b>idxmax()</b> — метка максимума.</li><li><code>sort_values(by=[...], ascending=[True, False])</code>; фильтр: <code>df[(a == 1) &amp; (b &gt; 1)]</code>; <code>str.contains()</code>.</li><li>Средняя выручка на заказ = total_revenue / total_orders.</li></ul><h3>Очистка (Titanic)</h3><ul><li><code>drop(columns=['deck'])</code> — &gt;70% пропусков (688 из 891).</li><li>Числа: <code>fillna(median())</code> (устойчива к выбросам). Категории: <code>fillna(mode()[0])</code>.</li><li><code>astype('category')</code> экономит память.</li><li>IQR: <b>upper = Q3 + 1.5·IQR</b>; <code>clip(upper=...)</code> ограничивает, не удаляя строки.</li></ul>`,
+vz:`<h3>Seaborn</h3><ul><li><b>boxplot</b> — выбросы и квартили (в т.ч. числовая vs категория с hue).</li><li><b>histplot</b>(kde=True, bins) — распределение. <b>countplot</b>(x, hue) — подсчёт категорий.</li><li><b>scatterplot</b>(x, y, hue, style) — связь двух чисел. <b>pairplot</b>(vars, hue, diag_kind) — матрица пар.</li><li><b>heatmap</b>(df.corr(numeric_only=True), annot=True, cmap='coolwarm', center=0).</li></ul><h3>Markdown</h3><ul><li><code>## H2</code> · <code>**bold**</code> · <code>*italic*</code> · <code>~~strike~~</code> · <code>&gt; quote</code></li><li><code>![alt](img.png)</code> — картинка; <code>[text](url)</code> — ссылка.</li><li><code>- [x] task</code> · <code>$f$</code> строчная формула · <code>$$f$$</code> блочная по центру.</li></ul>`};
+/* ---- состояние ---- */
+const $=s=>document.querySelector(s),app=$("#app");
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let wrong=new Set(ld("mlq_wrong",[])),cfg=ld("mlq_cfg",{tp:Object.keys(TN),sr:Object.keys(SN),n:20,sh:true}),run=null,cur="t";
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const norm=s=>String(s).toLowerCase().replace(/[\s'"`.()]/g,"");
+function theme(){const r=document.documentElement,d=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"}
+function tab(t){cur=t;$("#tS").classList.toggle("on",t=="s");$("#tT").classList.toggle("on",t=="t");t=="s"?study():menu();scrollTo(0,0)}
+/* ---- конспект ---- */
+function study(f=""){app.innerHTML=`<input type="text" id="srch" placeholder="Поиск по конспекту…" value="${esc(f)}" oninput="study(this.value);$('#srch').focus();$('#srch').setSelectionRange(99,99)"><div class="row">${Object.keys(TN).map(k=>`<a class="chip" href="#c_${k}">${TN[k]}</a>`).join("")}</div>`+Object.keys(TN).filter(k=>!f||CON[k].toLowerCase().includes(f.toLowerCase())).map(k=>`<div class="card" id="c_${k}"><h2>${TN[k]}</h2>${CON[k]}<div class="row"><button class="btn" onclick="go([${idsOf([k],cfg.sr)}])">🎯 Потренировать тему (${idsOf([k],cfg.sr).length})</button></div></div>`).join("")}
+const idsOf=(tp,sr)=>Q.map((q,i)=>i).filter(i=>tp.includes(Q[i].t)&&sr.includes(Q[i].s));
+/* ---- меню тренажёра ---- */
+function menu(){const ids=idsOf(cfg.tp,cfg.sr),w=[...wrong].filter(i=>Q[i]);
+const ch=(o,key)=>Object.keys(o).map(k=>`<button class="chip ${cfg[key].includes(k)?"on":""}" onclick="tg('${key}','${k}')">${o[k]} <span class="mu">${Q.filter(q=>key=="tp"?q.t==k:q.s==k).length}</span></button>`).join("");
+app.innerHTML=`<div class="card"><h2>Настрой тренировку</h2><b>Темы</b><div class="row">${ch(TN,"tp")}</div><b>Источник вопросов</b><div class="row">${ch(SN,"sr")}</div><div class="row"><label>Вопросов: <select onchange="cfg.n=+this.value;sv('mlq_cfg',cfg)">${[10,20,30,50,999].map(n=>`<option value="${n}" ${cfg.n==n?"selected":""}>${n==999?"все":n}</option>`).join("")}</select></label><label><input type="checkbox" ${cfg.sh?"checked":""} onchange="cfg.sh=this.checked;sv('mlq_cfg',cfg)"> перемешать</label></div><div class="row"><button class="btn pri" ${ids.length?"":"disabled"} onclick="go(idsOf(cfg.tp,cfg.sr))">Начать (${Math.min(ids.length,cfg.n)} из ${ids.length})</button><button class="btn" ${w.length?"":"disabled"} onclick="go(${JSON.stringify(w)},1)">Мои ошибки (${w.length})</button></div></div><p class="mu">Всего в базе: ${Q.length} вопросов. Прогресс и ошибки сохраняются в браузере. Клавиши: 1–4 выбор, ←/→ навигация, Enter дальше.</p>`}
+function tg(k,v){const a=cfg[k],i=a.indexOf(v);i<0?a.push(v):a.length>1&&a.splice(i,1);sv("mlq_cfg",cfg);menu()}
+/* ---- тест ---- */
+function go(ids,all){tab("t");ids=cfg.sh?shuf(ids):ids;if(!all)ids=ids.slice(0,cfg.n);run={ids,i:0,a:{},p:{}};quiz()}
+function quiz(){if(!run)return;const{ids,i,a,p}=run,id=ids[i],q=Q[id],r=a[id],done=ids.filter(x=>a[x]).length;
+if(q.k!="f"&&!p[id])p[id]=q.k=="m"?shuf(q.o.map((_,j)=>j)):[0,1];
+let body="";
+if(q.k=="f"){body=`<input type="text" id="fi" autocomplete="off" autocapitalize="off" placeholder="Введите ответ" ${r?"disabled":""} value="${r?esc(r.v):""}" onkeydown="if(event.key=='Enter'){event.stopPropagation();r?0:chk()}">${r?"":`<div class="row"><button class="btn pri" onclick="chk()">Проверить</button></div>`}`}
+else body=p[id].map((j,n)=>{let c="";if(r){if(j==(q.k=="m"?0:q.a))c="ok";else if(r.v==j)c="no"}return`<button class="opt ${c}" ${r?"disabled":""} onclick="pick(${j})"><span class="mu">${n+1}.</span> ${esc(q.o[j])}</button>`}).join("");
+const fb=r?`<div class="fb ${r.ok?"ok":"no"}">${r.ok?"✅ Правильно!":"❌ Неправильно"}${r.ok?"":"<br>Верный ответ: "+esc(q.k=="f"?q.a[0]:q.o[q.k=="m"?0:q.a])}</div><div class="row"><a class="chip" href="#" onclick="tab('s');setTimeout(()=>$('#c_${q.t}').scrollIntoView(),0);return false">📖 Конспект: ${TN[q.t]}</a></div>`:"";
+app.innerHTML=`<div class="card"><div class="row"><span class="mu">Вопрос ${i+1} / ${ids.length}</span><span class="tag">${SN[q.s]}</span><span class="tag">${TN[q.t]}</span><span class="mu" style="margin-left:auto">решено ${done}</span></div><div class="bar"><i style="width:${done/ids.length*100}%"></i></div><p class="q">${esc(q.q)}</p>${body}${fb}</div>
+<div class="row"><button class="btn" ${i?"":"disabled"} onclick="nav(-1)">← Назад</button><button class="btn pri" onclick="nav(1)">${i<ids.length-1?"Дальше →":"Завершить"}</button><button class="btn" style="margin-left:auto" onclick="if(confirm('Выйти в меню?'))menu()">Меню</button></div>
+<div class="dots">${ids.map((x,n)=>`<button class="dot ${a[x]?(a[x].ok?"ok":"no"):""} ${n==i?"cur":""}" onclick="run.i=${n};quiz()">${n+1}</button>`).join("")}</div>`;
+if(q.k=="f"&&!r)$("#fi").focus()}
+function rec(id,v,ok){run.a[id]={v,ok};ok?wrong.delete(id):wrong.add(id);sv("mlq_wrong",[...wrong]);quiz()}
+function pick(j){const id=run.ids[run.i],q=Q[id];if(run.a[id])return;rec(id,j,j==(q.k=="m"?0:q.a))}
+function chk(){const id=run.ids[run.i],q=Q[id],v=$("#fi").value;if(!v.trim()||run.a[id])return;rec(id,v,q.a.some(x=>norm(x)==norm(v)))}
+function nav(d){const n=run.i+d;if(n>=run.ids.length)return fin();if(n>=0){run.i=n;quiz()}}
+function fin(){const{ids,a}=run,ok=ids.filter(x=>a[x]&&a[x].ok).length,bad=ids.filter(x=>a[x]&&!a[x].ok),skip=ids.filter(x=>!a[x]);
+const tp=Object.keys(TN).map(k=>{const l=ids.filter(x=>Q[x].t==k);const g=l.filter(x=>a[x]&&a[x].ok).length;return l.length?`<tr><td>${TN[k]}</td><td>${g} / ${l.length}</td><td>${Math.round(g/l.length*100)}%</td></tr>`:""}).join("");
+app.innerHTML=`<div class="card"><h2>Результат: ${ok} / ${ids.length} (${Math.round(ok/ids.length*100)}%)</h2><div class="bar"><i style="width:${ok/ids.length*100}%"></i></div><p class="mu">Ошибок: ${bad.length} · без ответа: ${skip.length}</p><div class="sc"><table>${tp}</table></div><div class="row"><button class="btn pri" ${bad.length+skip.length?"":"disabled"} onclick="go(${JSON.stringify([...bad,...skip])},1)">Разобрать ошибки (${bad.length+skip.length})</button><button class="btn" onclick="run.i=0;quiz()">Посмотреть ответы</button><button class="btn" onclick="menu()">В меню</button></div></div>`}
+addEventListener("keydown",e=>{if(cur!="t"||!run||!$("#app .q")||e.target.tagName=="INPUT")return;const id=run.ids[run.i],q=Q[id];if(e.key=="ArrowRight"||e.key=="Enter")nav(1);else if(e.key=="ArrowLeft")nav(-1);else if(q.k!="f"&&+e.key>=1&&+e.key<=run.p[id].length)pick(run.p[id][e.key-1])});
+tab("s");
+</script></body></html>
